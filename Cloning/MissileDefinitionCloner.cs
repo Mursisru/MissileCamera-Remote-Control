@@ -14,12 +14,54 @@ namespace MissileCameraRemoteControl.Cloning
     internal static class MissileDefinitionCloner
     {
         private static readonly HashSet<string> _registeredKeys = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, MissileDefinition> _byMountKey =
+            new Dictionary<string, MissileDefinition>(StringComparer.Ordinal);
         private static readonly FieldInfo? DisabledField =
             typeof(UnitDefinition).GetField("disabled", BindingFlags.Instance | BindingFlags.NonPublic);
 
         internal static void Clear()
         {
             _registeredKeys.Clear();
+            _byMountKey.Clear();
+        }
+
+        internal static bool TryGet(string? sourceMountKey, RcGuidanceKind guidance, out MissileDefinition? def)
+        {
+            def = null;
+            if (string.IsNullOrEmpty(sourceMountKey))
+                return false;
+
+            string mountKey = CloneProfile.MakeCloneKey(sourceMountKey, guidance);
+            if (_byMountKey.TryGetValue(mountKey, out def) && def != null)
+                return true;
+
+            try
+            {
+                if (Encyclopedia.Lookup != null
+                    && Encyclopedia.Lookup.TryGetValue(mountKey, out UnitDefinition found)
+                    && found is MissileDefinition md)
+                {
+                    def = md;
+                    _byMountKey[mountKey] = md;
+                    return true;
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+
+            return false;
+        }
+
+        private static void Remember(string? originalMountKey, RcGuidanceKind guidance, MissileDefinition def)
+        {
+            if (def == null)
+                return;
+            if (!string.IsNullOrEmpty(originalMountKey))
+                _byMountKey[CloneProfile.MakeCloneKey(originalMountKey, guidance)] = def;
+            if (!string.IsNullOrEmpty(def.jsonKey))
+                _byMountKey[def.jsonKey] = def;
         }
 
         internal static void EnsureForMount(
@@ -45,11 +87,24 @@ namespace MissileCameraRemoteControl.Cloning
                 string.IsNullOrEmpty(srcDef.jsonKey) ? srcDef.unitName : srcDef.jsonKey,
                 guidance);
 
-            if (_registeredKeys.Contains(defKey))
-                return;
-            if (Encyclopedia.Lookup != null && Encyclopedia.Lookup.ContainsKey(defKey))
+            if (_registeredKeys.Contains(defKey)
+                || (Encyclopedia.Lookup != null && Encyclopedia.Lookup.ContainsKey(defKey)))
             {
                 _registeredKeys.Add(defKey);
+                try
+                {
+                    if (Encyclopedia.Lookup != null
+                        && Encyclopedia.Lookup.TryGetValue(defKey, out UnitDefinition existing)
+                        && existing is MissileDefinition existingMd)
+                    {
+                        Remember(original.jsonKey, guidance, existingMd);
+                    }
+                }
+                catch
+                {
+                    // ignore
+                }
+
                 return;
             }
 
@@ -91,6 +146,8 @@ namespace MissileCameraRemoteControl.Cloning
                 if (Encyclopedia.Lookup == null)
                     Encyclopedia.Lookup = new Dictionary<string, UnitDefinition>();
                 Encyclopedia.Lookup[defKey] = defClone;
+
+                Remember(original.jsonKey, guidance, defClone);
 
                 if (enc.IndexLookup == null)
                     enc.IndexLookup = new List<INetworkDefinition>();

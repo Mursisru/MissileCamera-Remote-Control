@@ -547,7 +547,9 @@ namespace MissileCameraRemoteControl.Access
                 }
 
                 // Name-only recovery — whitelist display names only (no bare [DL] prefix).
-                return CloneProfile.IsRcDisplayName(name);
+                if (CloneProfile.IsRcDisplayName(name))
+                    return true;
+                return CloneProfile.IsRcDisplayName(missile.unitName);
             }
             catch
             {

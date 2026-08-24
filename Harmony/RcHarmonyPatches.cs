@@ -58,6 +58,62 @@ namespace MissileCameraRemoteControl.HarmonyPatches
         }
     }
 
+    [HarmonyPatch(typeof(Gun), nameof(Gun.Fire))]
+    internal static class GunFireRcPatch
+    {
+        private static void Prefix(Gun __instance, Unit owner, out bool __state)
+        {
+            __state = false;
+            try
+            {
+                if (!Network.RcServerCompat.FeaturesAllowed)
+                    return;
+                if (!LaunchRcCapture.EnqueueFromWeapon(__instance, owner))
+                    return;
+                LaunchRcCapture.PushLaunchingWeapon(__instance);
+                __state = true;
+            }
+            catch
+            {
+                __state = false;
+            }
+        }
+
+        private static void Finalizer(bool __state)
+        {
+            if (__state)
+                LaunchRcCapture.PopLaunchingWeapon();
+        }
+    }
+
+    [HarmonyPatch(typeof(MissileLauncher), nameof(MissileLauncher.Fire))]
+    internal static class MissileLauncherFireRcPatch
+    {
+        private static void Prefix(MissileLauncher __instance, Unit owner, out bool __state)
+        {
+            __state = false;
+            try
+            {
+                if (!Network.RcServerCompat.FeaturesAllowed)
+                    return;
+                if (!LaunchRcCapture.EnqueueFromWeapon(__instance, owner))
+                    return;
+                LaunchRcCapture.PushLaunchingWeapon(__instance);
+                __state = true;
+            }
+            catch
+            {
+                __state = false;
+            }
+        }
+
+        private static void Finalizer(bool __state)
+        {
+            if (__state)
+                LaunchRcCapture.PopLaunchingWeapon();
+        }
+    }
+
     [HarmonyPatch(typeof(Spawner), nameof(Spawner.SpawnMissile), new Type[]
     {
         typeof(GameObject), typeof(Vector3), typeof(Quaternion), typeof(Vector3), typeof(Unit), typeof(Unit)
@@ -84,12 +140,20 @@ namespace MissileCameraRemoteControl.HarmonyPatches
         {
             try
             {
-                // Backup path if Fire→Spawn ordering missed the queue.
-                if (missile == null || missile.GetComponent<RcMissileTag>() != null)
+                if (missile == null)
                     return;
+
+                RcMissileTag? existing = missile.GetComponent<RcMissileTag>();
+                if (existing != null)
+                {
+                    LaunchRcCapture.TryApplyNameFromMissileInfo(missile);
+                    return;
+                }
 
                 WeaponInfo? info = MissileAccess.GetMissileInfo(missile);
                 string? name = info != null ? info.weaponName : null;
+                if (string.IsNullOrEmpty(name) && CloneProfile.IsRcDisplayName(missile.unitName))
+                    name = missile.unitName;
                 if (string.IsNullOrEmpty(name))
                     return;
 

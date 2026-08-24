@@ -4,6 +4,16 @@ All notable changes to **MissileCamera: Remote Control** are documented in this 
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-08-24
+
+> [!IMPORTANT]
+> Pair with MissileCamera **2.1.1** so fullscreen HUD shows RC clone names.
+
+### Fixed
+
+- RC clones no longer revert to vanilla identity when rail/bay spawn is delayed or a stock munition launches in between (`LaunchRcCapture` stamps the firing Weapon, not the next `SpawnMissile` for that aircraft).
+- Flying instance binds the cloned `MissileDefinition` so HUD/encyclopedia names stay on the RC designation.
+
 ## [2.1.0] - 2026-08-22
 
 > [!IMPORTANT]
