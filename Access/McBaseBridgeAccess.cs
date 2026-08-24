@@ -50,9 +50,17 @@ namespace MissileCameraRemoteControl.Access
                 if (get == null) return false;
                 _isCaptureActive = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), get);
 
-                MethodInfo? feedGet = t.GetProperty("FeedCamera", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod();
-                if (feedGet != null)
-                    _feedCamera = (Func<Camera>)Delegate.CreateDelegate(typeof(Func<Camera>), feedGet);
+                // Optional — a FeedCamera bind failure must not block IsCaptureActive (RC TAKE).
+                try
+                {
+                    MethodInfo? feedGet = t.GetProperty("FeedCamera", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod();
+                    if (feedGet != null)
+                        _feedCamera = (Func<Camera>)Delegate.CreateDelegate(typeof(Func<Camera>), feedGet);
+                }
+                catch
+                {
+                    _feedCamera = null;
+                }
 
                 _resolved = true;
                 return true;

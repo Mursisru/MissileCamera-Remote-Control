@@ -4,6 +4,16 @@ All notable changes to **MissileCamera: Remote Control** are documented in this 
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-08-24
+
+> [!IMPORTANT]
+> Pair with MissileCamera **2.1.2**. Game `Gun.Fire` rename (`firingUnit`) used to abort Harmony PatchAll — RC launch stamps never applied, so TAKE (Fullscreen and NOXMFD) did nothing.
+
+### Fixed
+
+- Fire Harmony prefixes no longer bind original argument names (`owner` vs `firingUnit`); launch identity stamps and TAKE work again.
+- Harmony class patches are applied one-by-one so a single signature mismatch cannot drop the rest of the launch/TAKE chain.
+
 ## [2.1.2] - 2026-08-24
 
 > [!IMPORTANT]

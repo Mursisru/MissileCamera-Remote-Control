@@ -11,12 +11,18 @@ namespace MissileCameraRemoteControl.Control
         internal static bool TryTakeNearest()
         {
             if (!MissileCameraFsAccess.IsControlAllowed)
+            {
+                RcPlugin.ModLogger?.LogInfo("RC: take rejected — need Fullscreen (K) or active bridge capture.");
                 return false;
+            }
 
             RefreshPool();
             Missile? best = PickForTake(_pool);
             if (best == null)
+            {
+                RcPlugin.ModLogger?.LogInfo("RC: take rejected — no controllable RC missile.");
                 return false;
+            }
 
             Take(best);
             return true;

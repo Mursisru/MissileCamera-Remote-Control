@@ -41,15 +41,8 @@ namespace MissileCameraRemoteControl.Control
         {
             _harmony = new Harmony(RcPlugin.PluginGuid);
 
-            // PatchAll must not abort Motor/Seek — one bad attribute used to kill the whole chain.
-            try
-            {
-                _harmony.PatchAll(typeof(RcPlugin).Assembly);
-            }
-            catch (Exception ex)
-            {
-                _log?.LogError($"Harmony PatchAll failed (continuing critical patches): {ex.Message}");
-            }
+            // Per-class: one bad original-arg name must not abort launch stamps / TAKE.
+            SafePatchAll(_harmony, _log);
 
             try
             {
@@ -73,6 +66,48 @@ namespace MissileCameraRemoteControl.Control
             Access.MissileCameraFsAccess.TryResolveNow();
             TryBootstrapClones("plugin_awake");
             Network.RcBoostStateSync.EnsureRegistered();
+        }
+
+        private static void SafePatchAll(Harmony harmony, ManualLogSource? log)
+        {
+            Type[] types;
+            try
+            {
+                types = typeof(RcPlugin).Assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                types = ex.Types;
+            }
+            catch (Exception ex)
+            {
+                log?.LogError($"Harmony type scan failed: {ex.Message}");
+                return;
+            }
+
+            int ok = 0;
+            int fail = 0;
+            for (int i = 0; i < types.Length; i++)
+            {
+                Type? t = types[i];
+                if (t == null || !t.IsClass)
+                    continue;
+                if (t.GetCustomAttributes(typeof(HarmonyPatch), inherit: false).Length == 0)
+                    continue;
+
+                try
+                {
+                    harmony.CreateClassProcessor(t).Patch();
+                    ok++;
+                }
+                catch (Exception ex)
+                {
+                    fail++;
+                    log?.LogError($"Harmony {t.Name} failed: {ex.Message}");
+                }
+            }
+
+            log?.LogInfo($"Harmony class patches: {ok} ok, {fail} failed.");
         }
 
         private void PatchMotorThrust(Harmony harmony)
