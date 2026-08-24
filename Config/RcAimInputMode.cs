@@ -19,10 +19,12 @@ namespace MissileCameraRemoteControl.Config
     {
         internal static RcAimInputMode Parse(string? raw, RcAimInputMode fallback = RcAimInputMode.Mouse)
         {
-            if (string.IsNullOrWhiteSpace(raw))
+            if (raw == null)
                 return fallback;
 
             string key = raw.Trim();
+            if (key.Length == 0)
+                return fallback;
             if (Enum.TryParse(key, true, out RcAimInputMode direct))
                 return direct;
 

@@ -31,7 +31,8 @@ namespace MissileCameraRemoteControl.Cloning
             if (string.IsNullOrEmpty(sourceMountKey))
                 return false;
 
-            string mountKey = CloneProfile.MakeCloneKey(sourceMountKey, guidance);
+            string sourceKey = sourceMountKey!;
+            string mountKey = CloneProfile.MakeCloneKey(sourceKey, guidance);
             if (_byMountKey.TryGetValue(mountKey, out def) && def != null)
                 return true;
 
@@ -59,7 +60,7 @@ namespace MissileCameraRemoteControl.Cloning
             if (def == null)
                 return;
             if (!string.IsNullOrEmpty(originalMountKey))
-                _byMountKey[CloneProfile.MakeCloneKey(originalMountKey, guidance)] = def;
+                _byMountKey[CloneProfile.MakeCloneKey(originalMountKey!, guidance)] = def;
             if (!string.IsNullOrEmpty(def.jsonKey))
                 _byMountKey[def.jsonKey] = def;
         }

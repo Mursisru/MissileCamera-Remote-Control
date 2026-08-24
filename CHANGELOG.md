@@ -4,15 +4,18 @@ All notable changes to **MissileCamera: Remote Control** are documented in this 
 
 ## [Unreleased]
 
-## [2.1.1] - 2026-08-24
+## [2.0.2] - 2026-08-24
 
 > [!IMPORTANT]
-> Pair with MissileCamera **2.1.1** so fullscreen HUD shows RC clone names.
+> Pair with MissileCamera **2.0.2** so fullscreen HUD shows RC clone names.
 
 ### Fixed
 
 - RC clones no longer revert to vanilla identity when rail/bay spawn is delayed or a stock munition launches in between (`LaunchRcCapture` stamps the firing Weapon, not the next `SpawnMissile` for that aircraft).
 - Flying instance binds the cloned `MissileDefinition` so HUD/encyclopedia names stay on the RC designation.
+- Missiles without a target stayed on `IgnoreCollisions` — enemies could not hit them (`RcTangibleEnsure` + Seek postfix).
+- `AimInputMode` config: Configuration Manager dropdown; WASD/Arrows via Rewired keyboard (not flight axes); pending aim cleared on mode switch (mouse lag after WASD).
+- Manual detonate (FS+RC Space): key poll via passthrough + Rewired when Harmony eats Space.
 
 ## [2.1.0] - 2026-08-22
 
@@ -28,14 +31,6 @@ All notable changes to **MissileCamera: Remote Control** are documented in this 
 
 - Aim reticle / mouse guidance feed-camera fallback for headless bridge rendering.
 - `IsRealFullscreenActive` gating for on-screen FS reticle (bridge preview no longer treated as true fullscreen).
-
-## [2.0.2] - 2026-08-20
-
-### Fixed
-
-- Missiles without a target stayed on `IgnoreCollisions` — enemies could not hit them (`RcTangibleEnsure` + Seek postfix).
-- `AimInputMode` config: Configuration Manager dropdown; WASD/Arrows via Rewired keyboard (not flight axes); pending aim cleared on mode switch (mouse lag after WASD).
-- Manual detonate (FS+RC Space): key poll via passthrough + Rewired when Harmony eats Space.
 
 ## [2.0.0] - 2026-08-10
 
