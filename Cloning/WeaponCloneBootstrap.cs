@@ -109,6 +109,23 @@ namespace MissileCameraRemoteControl.Cloning
             return true;
         }
 
+        // Unity invokes Awake during Instantiate if the clone is active in hierarchy.
+        // Construct under an inactive parent so Turret/Weapon components initialize only
+        // when the configured mount is actually spawned beneath its owning aircraft.
+        private static GameObject InstantiateInactiveMountPrefab(GameObject original)
+        {
+            var parent = new GameObject("RC inactive mount construction");
+            parent.SetActive(false);
+            try
+            {
+                var clone = UnityEngine.Object.Instantiate(original, parent.transform);
+                clone.SetActive(false);
+                clone.transform.SetParent(null, false);
+                return clone;
+            }
+            finally { UnityEngine.Object.Destroy(parent); }
+        }
+
         private static WeaponMount? CloneMount(
             WeaponMount original,
             RcGuidanceKind guidance,
@@ -145,7 +162,7 @@ namespace MissileCameraRemoteControl.Cloning
             GameObject mountPrefab;
             try
             {
-                mountPrefab = UnityEngine.Object.Instantiate(original.prefab);
+                mountPrefab = InstantiateInactiveMountPrefab(original.prefab);
             }
             catch (Exception ex)
             {
